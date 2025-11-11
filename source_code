@@ -1,0 +1,239 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+inline void line() {
+    for (int i = 0; i < 40; i++)
+        cout << "-";
+    cout << endl;
+}
+
+
+template <typename T>
+void showMessage(T msg) {
+    cout << msg << endl;
+}
+
+
+class Patient {
+protected:
+    int id;
+    string name, disease;
+    float bill;
+    int roomNo;
+
+public:
+    Patient() {
+        id = 0;
+        bill = 0.0;
+        roomNo = -1;
+    }
+
+    virtual void getData() {
+        cout << "\nEnter patient ID: ";
+        cin >> id;
+        cin.ignore();
+        cout << "Enter Patient Name: ";
+        getline(cin, name);
+        cout << "Enter Disease: ";
+        getline(cin, disease);
+        cout << "Enter Bill Amount: ";
+        cin >> bill;
+    }
+
+    virtual void showData() {
+        cout << "\n---\n";
+        cout << "Patient ID   : " << id << "\n";
+        cout << "Name         : " << name << "\n";
+        cout << "Disease      : " << disease << "\n";
+        cout << "Bill Amount  : " << bill << "\n";
+        if (roomNo != -1)
+            cout << "room Number  : " << roomNo << "\n";
+        else
+            cout << "room Number  : Not Allotted\n";
+        cout << "--\n";
+    }
+
+    void setRoom(int r) { roomNo = r; }
+    int getRoom() { return roomNo; }
+    int getId() { return id; }
+    string getName() { return name; }
+
+
+    bool operator==(Patient &p) { return this->id == p.id; }
+
+    ~Patient() {}
+};
+
+class InPatient : public Patient {
+    int daysAdmitted;
+
+public:
+    InPatient() { daysAdmitted = 0; }
+
+    void getData() {
+        Patient::getData();
+        cout << "Enter number of days admitted: ";
+        cin >> daysAdmitted;
+    }
+
+    void showData() {
+        Patient::showData();
+        cout << "Days Admitted: " << daysAdmitted << "\n";
+    }
+};
+
+class Hospital;
+void displayWelcome(Hospital &h);
+
+
+class Hospital {
+    string hname;
+    bool room[5];
+    int total;
+
+public:
+    Hospital() {
+        hname = "City Care Hospital";
+        total = 0;
+        for (int i = 0; i < 5; i++)
+            room[i] = false;
+    }
+
+    void admitPatient(Patient &p) {
+        int found = -1;
+        for (int i = 0; i < 5; i++) {
+            if (!room[i]) {
+                room[i] = true;
+                found = 101 + i;
+                break;
+            }
+        }
+
+        if (found == -1) {
+            showMessage("\nRooms are currently full. Try later.");
+            return;
+        }
+
+        p.setRoom(found);
+        total++;
+
+   
+        ofstream fout("patients.txt", ios::app);
+        if (fout.is_open()) {
+            fout << p.getId() << " " << p.getName() << " " << found << "\n";
+            fout.close();
+        }
+
+        showMessage("\nPatient admitted successfully!");
+        cout << "Room " << found << " allotted to " << p.getName() << ".\n";
+    }
+
+    void showRooms() {
+        cout << "\n------ Room Status ------\n";
+        for (int i = 0; i < 5; i++) {
+            cout << "Room " << 101 + i << " : ";
+            if (room[i])
+                cout << "Occupied\n";
+            else
+                cout << "Available\n";
+        }
+    }
+
+    void searchPatient(Patient list[], int n, int id) {
+        bool found = false;
+        for (int i = 0; i < n; i++) {
+            if (list[i].getId() == id) {
+                cout << "\nRecord Found:\n";
+                list[i].showData();
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            showMessage("No patient found with this ID.");
+    }
+
+    void showAll(Patient list[], int n) {
+        if (n == 0) {
+            showMessage("No records available.");
+            return;
+        }
+        cout << "\n==== " << hname << " ====\n";
+        for (int i = 0; i < n; i++)
+            list[i].showData();
+    }
+
+    friend void displayWelcome(Hospital &h);
+
+    ~Hospital() { showMessage("Closing Hospital System... Data saved."); }
+};
+
+void displayWelcome(Hospital &h) {
+    cout << "\nWelcome to " << h.hname << " Management System\n";
+}
+
+
+int main() {
+    Hospital h;
+    displayWelcome(h);
+
+    InPatient p[50];
+    int count = 0, ch;
+
+    do {
+        line();
+        cout << "1. Admit New Patient\n2. Show All Patients\n3. Search Patient by ID\n4. Show Room Status\n5. Exit\n";
+        line();
+        cout << "Enter choice: ";
+
+        try {
+            cin >> ch;
+            if (cin.fail())
+                throw "Invalid input! Enter numbers only.";
+
+            switch (ch) {
+            case 1:
+                if (count < 50) {
+                    p[count].getData();
+                    h.admitPatient(p[count]);
+                    count++;
+                } else
+                    showMessage("Patient limit reached.");
+                break;
+
+            case 2:
+                h.showAll(p, count);
+                break;
+
+            case 3: {
+                int pid;
+                cout << "Enter ID to search: ";
+                cin >> pid;
+                h.searchPatient(p, count, pid);
+                break;
+            }
+
+            case 4:
+                h.showRooms();
+                break;
+
+            case 5:
+                showMessage("Thank you for using the hospital system.");
+                break;
+
+            default:
+                showMessage("Invalid choice. Try again!");
+            }
+
+        } catch (const char *msg) {
+            cout << msg << endl;
+            cin.clear();
+            cin.ignore(1000, '\n');
+        }
+
+    } while (ch != 5);
+
+    return 0;
+}
